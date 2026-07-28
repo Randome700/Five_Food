@@ -2284,6 +2284,7 @@ body {
 
         <div class="order-summary" id="orderSummary">
           <div class="summary-row"><span>Sous-total</span><span id="sumSubtotal">0,000 TND</span></div>
+          <div class="summary-row" id="sumDeliveryRow" style="display:none;"><span>Frais de livraison</span><span id="sumDelivery">0,000 TND</span></div>
           <div class="summary-row total"><span>Total</span><span id="sumTotal">0,000 TND</span></div>
         </div>
       </div>
@@ -2620,6 +2621,7 @@ window.addEventListener('scroll', () => {
 (function () {
   // ---- Config ----
   const RESTAURANT_WHATSAPP_NUMBER = '21620210013'; // 
+  const DELIVERY_FEE = 2.000; // 2 DT delivery fee, applied only when order type is "delivery"
 
   // ---- State ----
   let cart = []; // [{ id, name, price, image, qty }]
@@ -2632,6 +2634,8 @@ window.addEventListener('scroll', () => {
   const closeBtn = document.getElementById('cartModalCloseBtn');
   const cartItemsWrap = document.getElementById('cartItemsWrap');
   const sumSubtotal = document.getElementById('sumSubtotal');
+  const sumDeliveryRow = document.getElementById('sumDeliveryRow');
+  const sumDelivery = document.getElementById('sumDelivery');
   const sumTotal = document.getElementById('sumTotal');
   const whatsappBtn = document.getElementById('whatsappBtn');
   const toastWrap = document.getElementById('toastWrap');
@@ -2681,6 +2685,14 @@ window.addEventListener('scroll', () => {
 
   function cartSubtotal() {
     return cart.reduce((sum, it) => sum + it.qty * it.price, 0);
+  }
+
+  function currentDeliveryFee() {
+    return orderType === 'delivery' ? DELIVERY_FEE : 0;
+  }
+
+  function cartTotal() {
+    return cartSubtotal() + currentDeliveryFee();
   }
 
   // ---- Add to cart ----
@@ -2767,8 +2779,15 @@ window.addEventListener('scroll', () => {
     }
 
     const subtotal = cartSubtotal();
+    const deliveryFee = currentDeliveryFee();
     sumSubtotal.textContent = `${formatPrice(subtotal)} TND`;
-    sumTotal.textContent = `${formatPrice(subtotal)} TND`;
+    if (deliveryFee > 0) {
+      sumDelivery.textContent = `${formatPrice(deliveryFee)} TND`;
+      sumDeliveryRow.style.display = 'flex';
+    } else {
+      sumDeliveryRow.style.display = 'none';
+    }
+    sumTotal.textContent = `${formatPrice(subtotal + deliveryFee)} TND`;
   }
 
   // Delegate clicks on menu grid (re-rendered per category, so delegate on parent)
@@ -2800,6 +2819,7 @@ window.addEventListener('scroll', () => {
     const isDelivery = orderType === 'delivery';
     deliveryAddressRow.classList.toggle('show', isDelivery);
     deliveryCityRow.classList.toggle('show', isDelivery);
+    renderCart();
   });
 
   // ---- Modal open/close ----
@@ -2865,7 +2885,11 @@ window.addEventListener('scroll', () => {
       lines.push(`- ${it.name} x${it.qty} — ${formatPrice(it.price * it.qty)} TND`);
     });
     lines.push('');
-    lines.push(`Total : ${formatPrice(cartSubtotal())} TND`);
+    lines.push(`Sous-total : ${formatPrice(cartSubtotal())} TND`);
+    if (currentDeliveryFee() > 0) {
+      lines.push(`Frais de livraison : ${formatPrice(currentDeliveryFee())} TND`);
+    }
+    lines.push(`Total : ${formatPrice(cartTotal())} TND`);
     lines.push('');
     lines.push(`Nom : ${custName.value.trim()}`);
     lines.push(`Téléphone : ${custPhone.value.trim()}`);
